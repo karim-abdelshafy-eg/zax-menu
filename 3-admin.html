@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>لوحة تحكم ZAX</title>
+<style>
+body{margin:0;font-family:-apple-system,"SF Arabic","Geeza Pro",system-ui,sans-serif;background:#FFF1DC;color:#2B1B14;padding:14px 12px 120px}
+h1{font-size:22px;margin:4px 0 12px}h2{font-size:17px;margin:20px 0 8px;border-bottom:2px solid #2B1B14;padding-bottom:4px}
+.r{display:flex;align-items:center;gap:8px;background:#FFFBF4;border:2px solid #2B1B14;border-radius:12px;padding:8px 10px;margin-bottom:8px}
+.r .n{flex:1;font-weight:700;font-size:15px}.r label{font-size:11px;color:#8A6F5E;display:block}
+input[type=number]{width:74px;font-size:17px;padding:6px;border:2px solid #2B1B14;border-radius:8px;text-align:center;background:#fff}
+input[type=text],input[type=password]{width:100%;font-size:16px;padding:9px;border:2px solid #2B1B14;border-radius:8px;box-sizing:border-box}
+.sw{width:50px;height:30px;border-radius:99px;background:#bbb;position:relative;border:2px solid #2B1B14;flex:none;cursor:pointer}
+.sw:after{content:"";position:absolute;top:2px;right:2px;width:22px;height:22px;border-radius:50%;background:#fff;border:2px solid #2B1B14;transition:.15s}
+.sw.on{background:#2BB673}.sw.on:after{right:22px}
+.bar{position:fixed;left:0;right:0;bottom:0;background:#2B1B14;padding:12px;display:flex;gap:8px}
+.bar button,.b{flex:1;border:0;border-radius:12px;padding:13px;font:900 16px sans-serif;background:#F6B722;color:#2B1B14;cursor:pointer}
+.b2{background:#fff!important}
+.box{background:#FFFBF4;border:2px solid #2B1B14;border-radius:12px;padding:12px;font-size:13px;line-height:1.8}
+#msg{position:fixed;top:10px;left:10px;right:10px;padding:12px;border-radius:12px;font-weight:700;display:none;z-index:9;text-align:center}
+</style></head><body>
+<div id="msg"></div>
+<h1>لوحة تحكم ZAX</h1>
+<div class="box">غيّر السعر أو دوس على الزرار عشان تقفل صنف "خلصان". بعد كده دوس <b>حفظ ونشر</b> وهيتغير عند الزباين خلال دقيقة تقريباً.</div>
+<div id="list"></div>
+<h2>ربط النشر (مرة واحدة)</h2>
+<div class="box">عشان "حفظ ونشر" يشتغل لازم مفتاح GitHub مخصوص للموقع ده بس. بدونه تقدر تعدّل وتنزّل الملف بس.
+<input type="password" id="tok" placeholder="المفتاح (يتخزن على موبايلك بس)" style="margin-top:8px"></div>
+<div class="bar"><button class="b2" onclick="dl()">تنزيل الملف</button><button onclick="pub()">حفظ ونشر</button></div>
+<script>
+const REPO='karim-abdelshafy-eg/zax-menu',F='menu.json';
+let M;const $=s=>document.getElementById(s);
+$('tok').value=localStorage.getItem('zax_tok')||'';
+function msg(t,ok){const m=$('msg');m.textContent=t;m.style.background=ok?'#B9F0D0':'#FFC9C0';m.style.display='block';setTimeout(()=>m.style.display='none',5000)}
+fetch(F+'?'+Date.now()).then(r=>r.json()).then(j=>{M=j;draw()});
+function row(n,fields,o){return `<div class="r"><div class="n">${n}</div>${fields}<div class="sw ${o.on?'on':''}" onclick="tg('${o.id}',this)"></div></div>`}
+function find(id){for(const c of M.cats)for(const i of c.items)if(i.id===id)return i}
+function tg(id,el){const i=find(id);i.on=!i.on;el.classList.toggle('on',i.on)}
+function sp(id,k,v){find(id)[k]=Math.round(Number(v))}
+function draw(){$('list').innerHTML=M.cats.map(c=>`<h2>${c.name}</h2>`+c.items.map(i=>c.burger?
+ row(i.name,`<div><label>سينجل</label><input type="number" inputmode="numeric" value="${i.single}" onchange="sp('${i.id}','single',this.value)"></div><div><label>دبل</label><input type="number" inputmode="numeric" value="${i.double}" onchange="sp('${i.id}','double',this.value)"></div>`,i):
+ row(i.name,`<div><label>السعر</label><input type="number" inputmode="numeric" value="${i.price}" onchange="sp('${i.id}','price',this.value)"></div>`,i)).join('')).join('')}
+function valid(){for(const c of M.cats)for(const i of c.items){for(const k of['price','single','double'])if(k in i&&!(i[k]>0))return 'سعر غلط في: '+i.name}return ''}
+function out(){M.updated=new Date().toISOString().slice(0,10);return JSON.stringify(M,null,1)}
+function dl(){const e=valid();if(e)return msg(e);const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out()],{type:'application/json'}));a.download=F;a.click()}
+const b64=s=>btoa(unescape(encodeURIComponent(s)));
+async function pub(){
+ const e=valid();if(e)return msg(e);
+ const t=$('tok').value.trim();if(!t)return msg('حط المفتاح الأول');
+ localStorage.setItem('zax_tok',t);
+ const u='https://api.github.com/repos/'+REPO+'/contents/'+F,h={Authorization:'Bearer '+t,Accept:'application/vnd.github+json'};
+ try{const g=await fetch(u,{headers:h});if(!g.ok)throw 0;const s=(await g.json()).sha;
+  const p=await fetch(u,{method:'PUT',headers:h,body:JSON.stringify({message:'Update menu',content:b64(out()),sha:s})});
+  if(!p.ok)throw 0;msg('اتنشر ✅ هيظهر للزباين خلال دقيقة',1)}catch(x){msg('فشل النشر. اتأكد من المفتاح')}
+}
+</script></body></html>
